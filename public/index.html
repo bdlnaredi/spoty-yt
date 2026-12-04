@@ -83,6 +83,10 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .rc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--panel2);display:block;margin-bottom:8px}
 .rc .t{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc .a{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 img.round{border-radius:50%!important}
+.rc{position:relative}
+.rc .ck{position:absolute;top:14px;left:14px;z-index:2;background:rgba(10,12,14,.7);border-radius:7px;padding:5px;display:flex;line-height:0;cursor:pointer}
+.rc .ck input{width:20px;height:20px;margin:0;cursor:pointer}
+.rc.picked img,.rc.picked .ph{outline:3px solid var(--acc);outline-offset:-3px}
 .ph{width:100%;aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,#24413a,#3a2a2c);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;color:rgba(255,255,255,.75);margin-bottom:8px}
 .ph.round,.cover.round{border-radius:50%}
 .cover.ph{width:96px;height:96px;flex:none;margin:0}
@@ -150,7 +154,7 @@ function render(){({get:rGet,queue:rQueue,lib:rLib,watch:rWatch,set:rSet})[S.tab
 // ---------- download tab: search or paste a link ----------
 const isLink=v=>/spotify\.com\/|^spotify:|spotify\.link\/|spotify\.app\.link\//i.test(v);
 const KINDS=[['all','All'],['track','Songs'],['album','Albums'],['playlist','Playlists'],['artist','Artists']];
-S.sel=new Set();
+S.sel=new Set();S.cols=new Map(); // picked albums/singles/EPs/playlists: link -> {name,cover,total}
 function rGet(){
   const q=S.search?.q||S.preview?.link||'';
   $('#main').innerHTML=`<div class="card hero"><h1>Search songs or paste a Spotify link</h1><p>Find a song, album, playlist or artist by name, or paste a Spotify link. Each song is matched to the same studio track on YouTube (same length as on Spotify, no cuts or dialogue) and saved with its tags and cover art.</p>
@@ -181,15 +185,22 @@ async function loadMore(kind){
   try{const r=await api(`/api/search?q=${encodeURIComponent(S.search.q)}&type=${type}&limit=10&offset=${d.items.length}`);const n=r[kind+'s'];d.items.push(...n.items);d.more=n.more&&d.items.length<1000;drawResults()}catch(x){toast(x.message,1)}}
 
 const ph=(name,round)=>`<div class="ph${round?' round':''}">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
-const cardHtml=(c,kind)=>`<div class="rc" data-${kind}="${esc(kind==='artist'?c.id:c.link)}" tabindex="0">${c.cover?`<img class="${kind==='artist'?'round':''}" src="${esc(c.cover)}" alt="" loading="lazy">`:ph(c.name,kind==='artist')}<div class="t">${esc(c.name)}</div><div class="a">${kind==='album'?esc((c.year?c.year+' · ':'')+c.artists.join(', ')):kind==='playlist'?esc((c.owner?c.owner+' · ':'')+c.total+' songs'):esc(c.genres?.join(', ')||'Artist')}</div></div>`;
+const cardHtml=(c,kind)=>{const pick=kind==='album'||kind==='playlist';const on=pick&&S.cols.has(c.link);
+  return `<div class="rc${on?' picked':''}" data-${kind}="${esc(kind==='artist'?c.id:c.link)}" tabindex="0">${pick?`<label class="ck" title="Pick this ${kind}"><input type="checkbox" data-pickcol="${esc(c.link)}" ${on?'checked':''}></label>`:''}${c.cover?`<img class="${kind==='artist'?'round':''}" src="${esc(c.cover)}" alt="" loading="lazy">`:ph(c.name,kind==='artist')}<div class="t">${esc(c.name)}</div><div class="a">${kind==='album'?esc((c.year?c.year+' · ':'')+(c.kind&&c.kind!=='album'?(c.total>1?'EP · ':'Single · '):'')+c.artists.join(', ')):kind==='playlist'?esc((c.owner?c.owner+' · ':'')+c.total+' songs'):esc(c.genres?.join(', ')||'Artist')}</div></div>`};
+const colIndex={}; // link -> card data, for picking
 function songRow(t,i){
   return `<label class="tr"><input class="chk" type="checkbox" data-sel="${t.spotifyId}" ${S.sel.has(t.spotifyId)?'checked':''} ${t.have?'disabled':''}><img class="cv" src="${esc(t.cover)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="grow"><div class="t">${esc(t.title)}${t.explicit?' <span class="pill">E</span>':''}</div><div class="a">${esc(t.artists.join(', '))} · ${esc(t.album)}</div></div>${t.have?'<span class="pill ok">In library</span>':t.queued?'<span class="pill run">Queued</span>':`<button class="sm ghost" data-one="${t.spotifyId}" title="Download this song">⬇</button>`}<span class="dur">${fmt(t.durationMs)}</span></label>`}
-function selBar(){const n=S.sel.size;return `<div class="row selbar" ${n?'':'hidden'}><span class="grow">${n} song${n===1?'':'s'} picked</span><button class="sm ghost" data-clearsel>Clear</button><button class="pri sm" data-dlsel>Download ${n}</button></div>`}
+function selBar(){const n=S.sel.size,c=S.cols.size;const parts=[];if(c)parts.push(`${c} album${c===1?'':'s'}/single${c===1?'':'s'}`);if(n)parts.push(`${n} song${n===1?'':'s'}`);
+  return `<div class="row selbar" ${n||c?'':'hidden'}><span class="grow">${parts.join(' + ')} picked</span><button class="sm ghost" data-clearsel>Clear</button><button class="pri sm" data-dlsel>Download</button></div>`}
+function redrawSel(){const b=$('#pv .selbar');if(b)b.outerHTML=selBar()}
+function gridSection(title,items,kind,key){return items.length?`<div class="card" style="margin-bottom:14px"><div class="row"><h3 class="grow">${title}</h3><button class="sm ghost" data-pickall="${key}">${items.every(c=>S.cols.has(c.link))?'Unpick all':'Pick all'}</button></div><div class="rgrid">${items.map(c=>cardHtml(c,kind)).join('')}</div></div>`:''}
 function section(title,kind,items,more,isGrid){
   if(!items?.length)return '';
+  if(kind==='album'||kind==='playlist')colIndex['search-'+kind]=items;
   const body=isGrid?`<div class="rgrid">${items.map(c=>cardHtml(c,kind)).join('')}</div>`:`<div class="list" style="margin-top:6px">${items.map(songRow).join('')}</div>`;
   const all=S.search.kind==='all';
-  return `<div class="card" style="margin-bottom:14px"><div class="row"><h3 class="grow">${title}</h3>${all?`<button class="sm ghost" data-kind="${kind}">See all</button>`:''}</div>${body}${!all&&more?`<div style="text-align:center;margin-top:12px"><button class="sm" data-more="${kind}">Load more</button></div>`:''}</div>`}
+  const pa=(kind==='album'||kind==='playlist')?`<button class="sm ghost" data-pickall="search-${kind}">${items.every(c=>S.cols.has(c.link))?'Unpick all':'Pick all'}</button>`:'';
+  return `<div class="card" style="margin-bottom:14px"><div class="row"><h3 class="grow">${title}</h3>${pa}${all?`<button class="sm ghost" data-kind="${kind}">See all</button>`:''}</div>${body}${!all&&more?`<div style="text-align:center;margin-top:12px"><button class="sm" data-more="${kind}">Load more</button></div>`:''}</div>`}
 function drawResults(){
   const d=S.search.data;
   const empty=!['tracks','albums','playlists','artists'].some(k=>d[k]?.items.length);
@@ -201,19 +212,35 @@ function drawResults(){
 }
 function wireResults(){
   const pv=$('#pv');
-  pv.onchange=e=>{const id=e.target.dataset.sel;if(!id)return;e.target.checked?S.sel.add(id):S.sel.delete(id);const b=pv.querySelector('.selbar');if(b)b.outerHTML=selBar()};
+  pv.onchange=e=>{const t=e.target;
+    if(t.dataset.sel){t.checked?S.sel.add(t.dataset.sel):S.sel.delete(t.dataset.sel);redrawSel();return}
+    if(t.dataset.pickcol){const link=t.dataset.pickcol;const c=Object.values(colIndex).flat().find(x=>x.link===link);
+      t.checked?S.cols.set(link,{name:c?.name||'',cover:c?.cover||''}):S.cols.delete(link);t.closest('.rc').classList.toggle('picked',t.checked);redrawSel();refreshPickAll()}};
   pv.onclick=async e=>{
     const t=e.target;
     const k=t.closest('[data-kind]');if(k){doSearch(S.search.q,k.dataset.kind);return}
     const m=t.closest('[data-more]');if(m){m.disabled=true;loadMore(m.dataset.more);return}
     const one=t.closest('[data-one]');if(one){e.preventDefault();download([one.dataset.one]);return}
-    if(t.closest('[data-clearsel]')){S.sel.clear();(S.view==='artist'?drawArtist:drawResults)();return}
-    if(t.closest('[data-dlsel]')){download([...S.sel],'Picked songs');return}
+    if(t.closest('.ck'))return;
+    const pa=t.closest('[data-pickall]');if(pa){const items=colIndex[pa.dataset.pickall]||[];const all=items.every(c=>S.cols.has(c.link));items.forEach(c=>all?S.cols.delete(c.link):S.cols.set(c.link,{name:c.name,cover:c.cover}));(S.view==='artist'?drawArtist:drawResults)();return}
+    if(t.closest('[data-clearsel]')){S.sel.clear();S.cols.clear();(S.view==='artist'?drawArtist:drawResults)();return}
+    if(t.closest('[data-dlsel]')){downloadPicked();return}
     const al=t.closest('[data-album],[data-playlist]');if(al){openLink(al.dataset.album||al.dataset.playlist,S.view==='artist'?'artist':'search');return}
     const ar=t.closest('[data-artist]');if(ar){openArtist(ar.dataset.artist);return}
     if(t.closest('[data-back]')){S.view=null;rGet();return}
     if(t.closest('[data-artistall]')){if(S.artist.link)openLink(S.artist.link,'artist');else download(S.artist.tracks.filter(x=>!x.have&&!x.queued).map(x=>x.spotifyId),S.artist.name+' — top songs');return}
   };
+}
+function refreshPickAll(){document.querySelectorAll('#pv [data-pickall]').forEach(b=>{const items=colIndex[b.dataset.pickall]||[];b.textContent=items.length&&items.every(c=>S.cols.has(c.link))?'Unpick all':'Pick all'})}
+async function downloadPicked(){
+  const btn=$('#pv [data-dlsel]');if(btn){btn.disabled=true;btn.innerHTML='<span class="spin"></span>'}
+  const cols=[...S.cols.entries()],ids=[...S.sel];let ok=0,songs=0;const errs=[];
+  for(const [link,c] of cols){try{const j=await api('/api/jobs','POST',{link});ok++;songs+=j.total;S.cols.delete(link)}catch(x){errs.push(`${c.name}: ${x.message}`)}}
+  if(ids.length){try{const j=await api('/api/jobs','POST',{songIds:ids,name:'Picked songs'});songs+=j.total;ids.forEach(id=>S.sel.delete(id));
+    const mark=list=>list?.forEach(t=>{if(ids.includes(t.spotifyId))t.queued=true});mark(S.search?.data.tracks?.items);mark(S.artist?.tracks)}catch(x){errs.push(x.message)}}
+  if(errs.length)toast('Some could not be added: '+errs.join('; '),1);
+  else toast(`Added ${ok?ok+' album'+(ok===1?'':'s')+' and ':''}${songs} song${songs===1?'':'s'} in total to the queue`);
+  (S.view==='artist'?drawArtist:drawResults)();
 }
 async function download(ids,name){
   try{const j=await api('/api/jobs','POST',{songIds:ids,name});S.open[j.id]=true;ids.forEach(id=>S.sel.delete(id));
@@ -223,11 +250,11 @@ async function openArtist(id){
   busy(true);
   try{S.artist=await api('/api/artist/'+id);S.view='artist';rGet()}catch(x){toast(x.message,1);busy(false)}}
 function drawArtist(){
-  const a=S.artist;
+  const a=S.artist;colIndex['artist-albums']=a.albums;colIndex['artist-singles']=a.singles;
   $('#pv').innerHTML=`${S.search?'<button class="sm ghost" data-back style="margin-bottom:10px">← Back to results</button>':''}<div class="card" style="margin-bottom:14px"><div class="col">${a.cover?`<img class="cover round" src="${esc(a.cover)}" alt="">`:`<div class="cover ph round" style="font-size:36px">${esc(a.name.charAt(0))}</div>`}<div class="grow"><div class="mute small">Artist${a.genres.length?' · '+esc(a.genres.join(', ')):''}</div><h2 style="margin:2px 0 10px">${esc(a.name)}</h2><button class="sm" data-artistall>Download all top songs</button></div></div></div>
   ${selBar()}<div class="card" style="margin-bottom:14px"><h3>Top songs</h3><div class="list" style="margin-top:6px">${a.tracks.map(songRow).join('')}</div></div>
-  ${a.albums.length?`<div class="card" style="margin-bottom:14px"><h3>Albums</h3><div class="rgrid">${a.albums.map(c=>cardHtml(c,'album')).join('')}</div></div>`:''}
-  ${a.singles.length?`<div class="card" style="margin-bottom:14px"><h3>Singles and EPs</h3><div class="rgrid">${a.singles.map(c=>cardHtml(c,'album')).join('')}</div></div>`:''}`;
+  ${gridSection('Albums',a.albums,'album','artist-albums')}
+  ${gridSection('Singles and EPs',a.singles,'album','artist-singles')}`;
   wireResults();
 }
 function drawPreview(){

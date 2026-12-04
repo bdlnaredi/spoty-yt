@@ -11,6 +11,7 @@ Spotify is only used to read the song list (names, artists, album, length, cover
 Type a name in the box on the Download tab instead of a link. It shows **songs, artists and albums** (and playlists when using Spotify search). Use the chips to see just one kind, then **Load more**.
 
 - Tick songs from any results or artist page. Your picks stay ticked while you move around, so you can collect songs from several searches, then press **Download**. Or tap ⬇ on a single song.
+- Tick the box on **albums, singles, EPs and playlists** to pick several at once, or use **Pick all** on a section (for example all of an artist's singles). Picked albums and songs download together; each album gets its own entry in the Queue.
 - Tap an **album** to see its songs and download all or some of them.
 - Tap an **artist** to see their top songs, albums, and singles/EPs.
 - Songs you already have show **In library**.

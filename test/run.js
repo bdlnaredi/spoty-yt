@@ -76,6 +76,7 @@ const fake = http.createServer((req, res) => {
   if (u.pathname === '/lookup') {
     const i = u.searchParams.get('id'), e = u.searchParams.get('entity');
     if (i === '500') return json({ results: [amAlbum, amTrack] });
+    if (i === '501') return json({ results: [{ ...amAlbum, collectionId: 501, collectionName: 'Raat Bhar - Single', trackCount: 1 }, { ...amTrack, trackId: 112, trackName: 'Raat Bhar', collectionId: 501, collectionName: 'Raat Bhar - Single', trackNumber: 1, trackCount: 1 }] });
     if (i === '900') return json({ results: e === 'album' ? [amArtist, amAlbum, { ...amAlbum, collectionId: 501, collectionName: 'Raat Bhar - Single', trackCount: 1 }] : [amArtist, amTrack] });
     return json({ results: i.split(',').includes('111') ? [amTrack] : [] });
   }
