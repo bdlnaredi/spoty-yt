@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101214">
+<title>Spoty-YT</title>
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0e1012;--panel:#16191c;--panel2:#1d2125;--line:#2a2f35;--ink:#eef1f4;--mute:#9aa3ad;--acc:#2fd27a;--acc2:#ff4e45;--warn:#f5b742;--bad:#ff6b6b;--r:14px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--acc)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:var(--panel2);border:1px solid var(--line)}
+button:hover{border-color:#3d444c}
+button.pri{background:var(--acc);color:#04210f;border-color:var(--acc);font-weight:650}
+button.sm{padding:5px 10px;font-size:13px}
+button.ghost{background:none;border-color:transparent;color:var(--mute)}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=password],input[type=number],input:not([type]),select{background:#0b0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+header{position:sticky;top:0;z-index:5;background:rgba(14,16,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:18px;padding:12px 18px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.logo img{width:30px;height:30px}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{background:none;border:0;color:var(--mute);padding:8px 12px}
+nav button.on{color:var(--ink);background:var(--panel2)}
+nav .n{background:var(--acc);color:#04210f;border-radius:20px;font-size:11px;padding:1px 6px;margin-left:4px;font-weight:700}
+main{max-width:1100px;margin:auto;padding:20px 18px 120px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.row{display:flex;gap:10px;align-items:center}
+.wrap{flex-wrap:wrap}
+.grow{flex:1}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+h2{margin:0 0 12px;font-size:20px}
+h3{margin:0;font-size:16px}
+.hero{padding:26px 22px}
+.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:-.02em}
+.hero p{margin:0 0 16px;color:var(--mute)}
+.col{display:flex;gap:16px;align-items:center}
+.cover{width:96px;height:96px;border-radius:10px;object-fit:cover;background:var(--panel2);flex:none}
+.cv{width:44px;height:44px;border-radius:7px;object-fit:cover;background:var(--panel2);flex:none}
+.list{margin-top:14px;border-top:1px solid var(--line)}
+.tr{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.tr .t{font-weight:560;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .a{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{width:26px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums;flex:none}
+.dur{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px;flex:none}
+.pill{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--panel2);color:var(--mute);white-space:nowrap;flex:none}
+.pill.ok{background:rgba(47,210,122,.14);color:var(--acc)}
+.pill.bad{background:rgba(255,107,107,.14);color:var(--bad)}
+.pill.warn{background:rgba(245,183,66,.14);color:var(--warn)}
+.pill.run{background:rgba(110,168,255,.15);color:#8db8ff}
+.pill.yt{background:rgba(255,78,69,.15);color:#ff7a73}
+.prog{height:6px;background:var(--panel2);border-radius:6px;overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.job{margin-bottom:12px}
+.job .head{cursor:pointer}
+.match{font-size:12.5px;color:var(--mute);margin-top:2px}
+.cands{margin:8px 0 4px 38px;padding:10px;background:#0b0d0f;border:1px solid var(--line);border-radius:10px}
+.cand{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:13px}
+.err{color:var(--bad);font-size:13px;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.set{display:grid;grid-template-columns:220px 1fr;gap:10px 18px;align-items:center}
+.set label{color:var(--mute)}
+.set .hint{grid-column:2;font-size:12.5px;color:var(--mute);margin-top:-6px}
+.sw{display:flex;align-items:center;gap:8px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
+.player{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 18px calc(10px + env(safe-area-inset-bottom));display:none;z-index:6}
+.player.on{display:block}
+.player .in{max-width:1100px;margin:auto;display:flex;align-items:center;gap:12px}
+.player audio{flex:1;height:36px}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#22272c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:20;display:none;max-width:90vw}
+.toast.bad{border-color:var(--bad)}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.login{max-width:360px;margin:12vh auto}
+.chk{flex:none}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(max-width:720px){
+  .bar{padding:10px 14px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));margin:0;z-index:7}
+  nav button{font-size:13px;padding:8px 6px}
+  .player{bottom:56px}
+  .set{grid-template-columns:1fr}.set .hint{grid-column:1;margin-top:-8px}
+  .cover{width:72px;height:72px}
+  .hide-m{display:none}
+}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <div class="logo"><img src="icon.svg" alt="">Spoty-YT</div>
+  <nav id="nav" hidden>
+    <button data-tab="get" class="on">Download</button>
+    <button data-tab="queue">Queue<span class="n" id="qn" hidden></span></button>
+    <button data-tab="lib">Library</button>
+    <button data-tab="watch">Watched</button>
+    <button data-tab="set">Settings</button>
+  </nav>
+</div></header>
+<main id="main"></main>
+<div class="player" id="player"><div class="in"><img class="cv" id="pcv" alt=""><div style="width:200px" class="hide-m"><div id="pt" class="t" style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div><div id="pa" class="mute small"></div></div><audio id="audio" controls></audio><button class="ghost sm" id="pclose">✕</button></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=ms=>{const s=Math.round((ms||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fileUrl=p=>'/files/'+p.split('/').map(encodeURIComponent).join('/');
+const ytUrl=id=>'https://www.youtube.com/watch?v='+id;
+async function api(path,method='GET',body){
+  const r=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&path!=='/api/login'){showLogin();throw new Error('Please log in')}
+  if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
+let tt;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className='toast'+(bad?' bad':'');t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',3500)}
+
+const S={tab:'get',jobs:[],open:{},detail:{},preview:null,watches:[],settings:null};
+
+// ---------- login ----------
+function showLogin(){
+  $('#nav').hidden=true;
+  $('#main').innerHTML=`<form class="card login" id="lf"><h2>Log in</h2><p class="mute">Enter the Spoty-YT password.</p><input type="password" id="pw" autofocus placeholder="Password"><div style="margin-top:12px"><button class="pri" style="width:100%">Log in</button></div><div class="err" id="le"></div></form>`;
+  $('#lf').onsubmit=async e=>{e.preventDefault();try{await api('/api/login','POST',{password:$('#pw').value});start()}catch(x){$('#le').textContent=x.message}}}
+
+// ---------- tabs ----------
+$('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)};
+function go(tab){S.tab=tab;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));location.hash=tab;render()}
+function render(){({get:rGet,queue:rQueue,lib:rLib,watch:rWatch,set:rSet})[S.tab]()}
+
+// ---------- download tab ----------
+function rGet(){
+  const p=S.preview;
+  $('#main').innerHTML=`<div class="card hero"><h1>Paste a Spotify link</h1><p>A song, album, playlist or artist. Each song is matched to the same studio track on YouTube (same length as on Spotify, no cuts or dialogue) and saved with its tags and cover art.</p>
+  <form class="row" id="gf"><input id="link" placeholder="https://open.spotify.com/playlist/…" value="${esc(p?.link||'')}"><button class="pri" id="gb">Find</button></form></div>
+  <div id="pv" style="margin-top:16px"></div>`;
+  $('#gf').onsubmit=async e=>{e.preventDefault();const l=$('#link').value.trim();if(!l)return;$('#gb').disabled=true;$('#gb').innerHTML='<span class="spin"></span>';
+    try{S.preview=await api('/api/resolve','POST',{link:l});S.preview.pick=new Set(S.preview.tracks.filter(t=>!t.have&&!t.queued).map(t=>t.spotifyId));rGet()}catch(x){toast(x.message,1);$('#gb').disabled=false;$('#gb').textContent='Find'}};
+  if(p)drawPreview();
+}
+function drawPreview(){
+  const p=S.preview,n=p.pick.size;
+  $('#pv').innerHTML=`<div class="card"><div class="col"><img class="cover" src="${esc(p.cover)}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><div class="mute small">${esc(p.type)}${p.owner?' · '+esc(p.owner):''} · ${p.tracks.length} songs</div><h2 style="margin:2px 0 10px">${esc(p.name)}</h2>
+  <div class="row wrap"><button class="pri" id="dl" ${n?'':'disabled'}>Download ${n} song${n===1?'':'s'}</button>${p.type!=='track'?`<label class="sw small mute"><input type="checkbox" id="wt"> Watch for new songs</label>`:''}<button class="ghost sm" id="all">${n===p.tracks.length?'Select none':'Select all'}</button></div>
+  ${p.source==='embed'&&p.type==='playlist'?'<div class="mute small" style="margin-top:8px">Read without Spotify keys: album names are not known for playlist songs, and very long playlists may be cut short. Add Spotify keys in Settings for full details.</div>':''}</div></div>
+  <div class="list">${p.tracks.map((t,i)=>`<label class="tr"><input class="chk" type="checkbox" data-id="${t.spotifyId}" ${p.pick.has(t.spotifyId)?'checked':''}><span class="num">${i+1}</span><div class="grow"><div class="t">${esc(t.title)}${t.explicit?' <span class="pill">E</span>':''}</div><div class="a">${esc(t.artists.join(', '))}${p.type==='playlist'&&p.source==='api'?' · '+esc(t.album):''}</div></div>${t.have?'<span class="pill ok">In library</span>':t.queued?'<span class="pill run">Queued</span>':''}<span class="dur">${fmt(t.durationMs)}</span></label>`).join('')}</div></div>`;
+  $('#pv').onchange=e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?p.pick.add(id):p.pick.delete(id);const n=p.pick.size;$('#dl').disabled=!n;$('#dl').textContent=`Download ${n} song${n===1?'':'s'}`};
+  $('#all').onclick=e=>{e.preventDefault();p.pick=p.pick.size===p.tracks.length?new Set():new Set(p.tracks.map(t=>t.spotifyId));drawPreview()};
+  $('#dl').onclick=async()=>{$('#dl').disabled=true;try{const j=await api('/api/jobs','POST',{link:p.link,trackIds:[...p.pick],watch:$('#wt')?.checked});S.open[j.id]=true;S.preview=null;toast('Added to the queue');go('queue')}catch(x){toast(x.message,1);$('#dl').disabled=false}};
+}
+
+// ---------- queue ----------
+const ST={queued:['Waiting',''],searching:['Finding on YouTube','run'],downloading:['Downloading','run'],converting:['Tagging','run'],done:['Saved','ok'],exists:['Already have','ok'],failed:['Failed','bad'],canceled:['Canceled',''],skipped:['Skipped','']};
+async function loadJobs(){S.jobs=await api('/api/jobs');badge()}
+function badge(){const n=S.jobs.reduce((a,j)=>a+(j.counts?.queued||0)+(j.counts?.active||0),0);$('#qn').hidden=!n;$('#qn').textContent=n}
+function rQueue(){
+  if(!S.jobs.length){$('#main').innerHTML='<div class="empty">Nothing in the queue. Paste a Spotify link on the Download tab.</div>';return}
+  $('#main').innerHTML=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Queue</h2><button class="sm" id="clr">Clear finished</button></div><div id="jobs">${S.jobs.map(jobHtml).join('')}</div>`;
+  $('#clr').onclick=()=>api('/api/jobs/clear','POST').then(loadJobs).then(rQueue);
+  for(const id in S.open)if(S.open[id])loadDetail(id);
+}
+function jobHtml(j){
+  const c=j.counts||{},busy=c.queued+c.active;
+  const st=j.status==='done'?'<span class="pill ok">Done</span>':j.status==='finished with errors'?`<span class="pill bad">${c.failed} failed</span>`:j.status==='canceled'?'<span class="pill">Canceled</span>':j.status==='running'?'<span class="pill run">Downloading</span>':'<span class="pill">Waiting</span>';
+  return `<div class="card job" id="j-${j.id}"><div class="col head" data-open="${j.id}"><img class="cv" src="${esc(j.cover)}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><div class="row"><h3 class="grow" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(j.name)}</h3>${st}</div>
+  <div class="mute small">${(c.done||0)+(c.exists||0)} of ${j.total} saved${c.failed?` · ${c.failed} failed`:''}${j.watchId?' · new songs from a watched list':''}</div><div class="prog"><i style="width:${j.progress||0}%"></i></div></div></div>
+  <div class="row wrap" style="margin-top:10px">${busy?`<button class="sm" data-act="cancel" data-j="${j.id}">Cancel</button>`:''}${c.failed||c.canceled?`<button class="sm" data-act="retry" data-j="${j.id}">Retry failed</button>`:''}<button class="sm ghost" data-act="remove" data-j="${j.id}">Remove</button><span class="grow"></span><button class="sm ghost" data-open="${j.id}">${S.open[j.id]?'Hide songs':'Show songs'}</button></div>
+  <div class="tracks" id="t-${j.id}">${S.open[j.id]&&S.detail[j.id]?tracksHtml(S.detail[j.id]):''}</div></div>`}
+function trackHtml(j,t,i){
+  const [lab,cls]=ST[t.status]||[t.status,''];
+  let m='';
+  if(t.ytId&&['downloading','converting','done'].includes(t.status)){
+    const off=t.gotSeconds!=null&&t.durationMs?Math.round(t.gotSeconds-t.durationMs/1000):null;
+    m=`<div class="match">${t.ytMusic?'YouTube Music':'YouTube'}: <a href="${ytUrl(t.ytId)}" target="_blank" rel="noopener">${esc(t.ytTitle||t.ytId)}</a>${t.ytChannel?' · '+esc(t.ytChannel):''}${t.manual?' · picked by you':''}${off!=null?` · length ${off===0?'matches exactly':(off>0?'+':'')+off+'s'}`:''}${t.lyrics?' · lyrics':''}</div>`}
+  const pct=t.status==='downloading'?` ${Math.round(t.progress||0)}%`:'';
+  let extra='';
+  if(t.status==='failed'){
+    extra=`<div class="err">${esc(t.error)}</div><div class="cands">${(t.candidates||[]).length?`<div class="mute small" style="margin-bottom:4px">YouTube results (Spotify length ${fmt(t.durationMs)}):</div>`+t.candidates.map(c=>`<div class="cand">${c.music?'<span class="pill yt">YT Music</span>':''}<a class="grow" href="${ytUrl(c.id)}" target="_blank" rel="noopener" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title)}</a><span class="mute hide-m" style="max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.channel)}</span><span class="pill ${c.exact?'ok':'warn'}">${c.duration?fmt(c.duration*1000):'?'}${c.off!=null&&!c.exact?` (${c.duration*1000>t.durationMs?'+':'-'}${c.off}s)`:''}</span><button class="sm" data-use="${c.id}" data-j="${j}" data-i="${i}">Use</button></div>`).join(''):''}
+    <form class="row" data-paste data-j="${j}" data-i="${i}" style="margin-top:6px"><input placeholder="Or paste a YouTube link" style="padding:7px 10px"><button class="sm">Use</button></form></div>`}
+  else if(t.status==='done'&&!t.manual){extra=`<details class="small mute" style="margin:2px 0 0 38px"><summary>Wrong version?</summary><form class="row" data-paste data-j="${j}" data-i="${i}" style="margin-top:6px"><input placeholder="Paste the right YouTube link" style="padding:7px 10px"><button class="sm">Replace</button></form></details>`}
+  return `<div id="tr-${j}-${i}"><div class="tr"><span class="num">${i+1}</span><div class="grow"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artists.join(', '))} · ${fmt(t.durationMs)}</div>${m}</div>${(t.status==='done'||t.status==='exists')&&t.path?`<button class="sm ghost" data-play="${esc(t.path)}" data-title="${esc(t.title)}" data-artist="${esc(t.artists.join(', '))}" data-cover="${esc(t.cover)}">▶</button>`:''}${t.status==='failed'||t.status==='canceled'?`<button class="sm ghost" data-retry="${i}" data-j="${j}">Retry</button>`:''}<span class="pill ${cls}">${t.status==='searching'||t.status==='downloading'||t.status==='converting'?'<span class="spin" style="width:10px;height:10px"></span> ':''}${lab}${pct}</span></div>${extra}</div>`}
+function tracksHtml(j){return j.tracks.map((t,i)=>trackHtml(j.id,t,i)).join('')}
+async function loadDetail(id){S.detail[id]=await api('/api/jobs/'+id);const el=$('#t-'+id);if(el&&S.open[id])el.innerHTML=tracksHtml(S.detail[id])}
+$('#main').addEventListener('click',async e=>{
+  const o=e.target.closest('[data-open]');if(o&&S.tab==='queue'&&!e.target.closest('a')){const id=o.dataset.open;S.open[id]=!S.open[id];const el=$('#j-'+id);if(el)el.outerHTML=jobHtml(S.jobs.find(j=>j.id===id));if(S.open[id])loadDetail(id);return}
+  const a=e.target.closest('[data-act]');if(a){const {act,j}=a.dataset;try{if(act==='remove'){await api('/api/jobs/'+j,'DELETE')}else await api(`/api/jobs/${j}/${act}`,'POST');await loadJobs();rQueue()}catch(x){toast(x.message,1)}return}
+  const r=e.target.closest('[data-retry]');if(r){api(`/api/jobs/${r.dataset.j}/retry/${r.dataset.retry}`,'POST').catch(x=>toast(x.message,1));return}
+  const u=e.target.closest('[data-use]');if(u){api(`/api/jobs/${u.dataset.j}/replace/${u.dataset.i}`,'POST',{video:u.dataset.use}).then(()=>toast('Downloading the one you picked')).catch(x=>toast(x.message,1));return}
+  const p=e.target.closest('[data-play]');if(p){play(p.dataset);return}
+});
+$('#main').addEventListener('submit',e=>{const f=e.target.closest('[data-paste]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value.trim();if(!v)return;
+  api(`/api/jobs/${f.dataset.j}/replace/${f.dataset.i}`,'POST',{video:v}).then(()=>toast('Downloading that video')).catch(x=>toast(x.message,1))});
+
+// ---------- library ----------
+let libQ='';
+async function rLib(){
+  $('#main').innerHTML=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Library</h2><input id="lq" placeholder="Search songs" style="max-width:280px" value="${esc(libQ)}"></div><div class="card" id="ll"><div class="empty"><span class="spin"></span></div></div>`;
+  let t;$('#lq').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{libQ=e.target.value;drawLib()},250)};drawLib()}
+async function drawLib(){
+  const l=await api('/api/library?q='+encodeURIComponent(libQ));
+  $('#ll').innerHTML=l.length?`<div class="mute small" style="margin-bottom:6px">${l.length} songs</div>`+l.map(s=>`<div class="tr"><img class="cv" src="${esc(s.cover)}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><div class="t">${esc(s.title)}</div><div class="a">${esc((s.artists||[]).join(', '))} · ${esc(s.album)}</div></div><span class="dur hide-m">${fmt(s.durationMs)}</span><button class="sm ghost" data-play="${esc(s.path)}" data-title="${esc(s.title)}" data-artist="${esc((s.artists||[]).join(', '))}" data-cover="${esc(s.cover)}" title="Play">▶</button><a class="sm" href="${fileUrl(s.path)}?download" title="Download to this device"><button class="sm ghost">⬇</button></a>${s.ytId?`<a href="${ytUrl(s.ytId)}" target="_blank" rel="noopener" class="hide-m"><button class="sm ghost" title="Open on YouTube">YT</button></a>`:''}<button class="sm ghost" data-del="${s.id}" title="Delete file">🗑</button></div>`).join(''):'<div class="empty">No songs yet.</div>';
+  $('#ll').onclick=async e=>{const d=e.target.closest('[data-del]');if(d&&confirm('Delete this song file from the music folder?')){await api('/api/library/'+d.dataset.del,'DELETE');drawLib()}};
+}
+function play(d){$('#player').classList.add('on');const a=$('#audio');a.src=fileUrl(d.play);a.play();$('#pt').textContent=d.title||'';$('#pa').textContent=d.artist||'';$('#pcv').src=d.cover||''}
+$('#pclose').onclick=()=>{$('#audio').pause();$('#player').classList.remove('on')};
+
+// ---------- watched ----------
+async function rWatch(){
+  S.watches=await api('/api/watches');
+  $('#main').innerHTML=`<h2>Watched playlists</h2><p class="mute" style="margin-top:-6px">New songs added to these on Spotify are downloaded automatically, every ${S.settings?.watchHours||6} hours.</p>
+  <form class="row" id="wf" style="margin-bottom:14px"><input id="wl" placeholder="Spotify playlist, album or artist link"><button class="pri" id="wb">Watch</button></form><div class="grid" id="wg"></div>`;
+  $('#wf').onsubmit=async e=>{e.preventDefault();const v=$('#wl').value.trim();if(!v)return;$('#wb').disabled=true;try{await api('/api/watches','POST',{link:v});toast('Watching. New songs were added to the queue.');rWatch();loadJobs()}catch(x){toast(x.message,1);$('#wb').disabled=false}};
+  drawWatch()}
+function drawWatch(){
+  const g=$('#wg');if(!g)return;
+  g.innerHTML=S.watches.length?S.watches.map(w=>`<div class="card"><div class="col"><img class="cv" src="${esc(w.cover)}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><h3 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(w.name)}</h3><div class="mute small">${w.songs||0} songs${w.paused?' · paused':''}</div></div></div>
+  <div class="mute small" style="margin:10px 0">Checked ${w.lastChecked?new Date(w.lastChecked).toLocaleString():'never'}${w.lastNew?` · ${w.lastNew} new`:''}</div>${w.error?`<div class="err">${esc(w.error)}</div>`:''}
+  <div class="row"><button class="sm" data-w="check" data-id="${w.id}">Check now</button><button class="sm" data-w="pause" data-id="${w.id}">${w.paused?'Resume':'Pause'}</button><span class="grow"></span><button class="sm ghost" data-w="del" data-id="${w.id}">Remove</button></div></div>`).join(''):'<div class="empty">Not watching anything yet.</div>';
+  g.onclick=async e=>{const b=e.target.closest('[data-w]');if(!b)return;b.disabled=true;try{if(b.dataset.w==='del')await api('/api/watches/'+b.dataset.id,'DELETE');else await api(`/api/watches/${b.dataset.id}/${b.dataset.w}`,'POST');rWatch()}catch(x){toast(x.message,1);b.disabled=false}}}
+
+// ---------- settings ----------
+async function rSet(){
+  const s=S.settings=await api('/api/settings'),st=await api('/api/status');
+  const cb=(k,l)=>`<label class="sw"><input type="checkbox" data-k="${k}" ${s[k]?'checked':''}> ${l}</label>`;
+  $('#main').innerHTML=`<h2>Settings</h2><div class="card"><div class="set">
+  <h3 style="grid-column:1/-1">Matching</h3>
+  <label>Exact match only</label>${cb('strictMatch','Only save songs whose YouTube length matches Spotify')}
+  <div class="hint">Stops cut, short, extended or dialogue versions (like movie video songs) from being saved. Songs with no exact match are left for you to pick.</div>
+  <label>Allowed difference</label><div class="row"><input type="number" data-k="tolerance" min="1" max="30" value="${s.tolerance}" style="width:90px"> <span class="mute">seconds</span></div>
+  <label>YouTube Music first</label>${cb('preferYtMusic','Search YouTube Music songs (official studio tracks) first')}
+  <h3 style="grid-column:1/-1;margin-top:12px">Files</h3>
+  <label>Format</label><select data-k="format"><option value="mp3">MP3</option><option value="m4a">M4A (AAC, no re-encoding)</option><option value="opus">Opus (no re-encoding)</option></select>
+  <label>MP3 quality</label><select data-k="bitrate">${[320,256,192,128].map(b=>`<option value="${b}">${b} kbps</option>`).join('')}</select>
+  <label>Folder and file name</label><input data-k="folderTemplate" value="${esc(s.folderTemplate)}">
+  <div class="hint">Use {albumartist} {artist} {artists} {album} {track} {disc} {year} {title}. Folders are split with /.</div>
+  <label>Lyrics</label>${cb('lyrics','Save synced lyrics (.lrc) from lrclib.net next to each song')}
+  <label>Playlist files</label>${cb('playlistFiles','Write a .m3u8 file in Playlists/ for each Spotify playlist')}
+  <label>Songs at a time</label><input type="number" data-k="concurrency" min="1" max="6" value="${s.concurrency}" style="width:90px">
+  <label>Check watched lists every</label><div class="row"><input type="number" data-k="watchHours" min="1" max="168" value="${s.watchHours}" style="width:90px"> <span class="mute">hours</span></div>
+  <h3 style="grid-column:1/-1;margin-top:12px">Spotify keys (optional)</h3>
+  <div class="hint" style="grid-column:1/-1;margin:0">Without keys, songs are read from Spotify's public player pages. With keys you get album names, track numbers and ISRCs for playlist songs too. Create an app at developer.spotify.com and copy its Client ID and Secret.</div>
+  <label>Client ID</label><input data-k="spotifyClientId" value="${esc(s.spotifyClientId)}">
+  <label>Client Secret</label><input data-k="spotifyClientSecret" type="password" value="${esc(s.spotifyClientSecret)}">
+  <label>Country</label><input data-k="market" value="${esc(s.market)}" style="width:90px">
+  <h3 style="grid-column:1/-1;margin-top:12px">YouTube</h3>
+  <label>yt-dlp</label><div class="row wrap"><span class="mute">${esc(st.ytdlp||'not found')}</span><button class="sm" id="upd">Update now</button>${cb('autoUpdateYtdlp','Update daily')}</div>
+  <label>cookies.txt</label><div class="row wrap"><span class="mute">${st.cookies?'Added':'Not added'}</span><label class="sm" style="cursor:pointer"><input type="file" id="ck" accept=".txt" hidden><span class="pill">Upload</span></label>${st.cookies?'<button class="sm ghost" id="ckd">Remove</button>':''}</div>
+  <div class="hint">Only needed if YouTube says "confirm you're not a bot". See the README.</div>
+  <h3 style="grid-column:1/-1;margin-top:12px">Password</h3>
+  ${s.passwordFromEnv?'<div class="hint" style="grid-column:1/-1;margin:0">Set by APP_PASSWORD in the container.</div>':`${s.hasPassword?'<label>Current password</label><input type="password" id="cpw">':''}<label>New password</label><input type="password" id="npw" placeholder="${s.hasPassword?'Leave empty to remove':'No password set'}">`}
+  </div><div class="row" style="margin-top:18px"><button class="pri" id="sv">Save</button>${s.hasPassword?'<button class="ghost" id="lo">Log out</button>':''}<span class="grow"></span><span class="mute small">Spoty-YT ${esc(st.version)} · ${st.songs} songs</span></div></div>`;
+  $('[data-k=format]').value=s.format;$('[data-k=bitrate]').value=s.bitrate;
+  $('#sv').onclick=async()=>{const b={};document.querySelectorAll('[data-k]').forEach(el=>b[el.dataset.k]=el.type==='checkbox'?el.checked:el.value);
+    if($('#npw')&&($('#npw').value||($('#cpw')&&$('#cpw').value))){b.newPassword=$('#npw').value;b.currentPassword=$('#cpw')?.value||''}
+    try{S.settings=await api('/api/settings','PUT',b);toast('Saved');rSet()}catch(x){toast(x.message,1)}};
+  $('#upd').onclick=async e=>{e.target.disabled=true;e.target.innerHTML='<span class="spin"></span>';const r=await api('/api/ytdlp/update','POST').catch(x=>({log:x.message}));toast(r.ok?'yt-dlp '+r.version:'Update failed: '+r.log,!r.ok);rSet()};
+  $('#ck').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=await fetch('/api/cookies',{method:'PUT',body:await f.text()});const j=await r.json();toast(r.ok?'cookies.txt added':j.error,!r.ok);rSet()};
+  if($('#ckd'))$('#ckd').onclick=()=>api('/api/cookies','DELETE').then(rSet);
+  if($('#lo'))$('#lo').onclick=()=>api('/api/logout','POST').then(showLogin);
+}
+
+// ---------- live updates ----------
+let es;
+function live(){
+  es?.close();es=new EventSource('/api/events');
+  es.addEventListener('job',e=>{const {job,idx,track}=JSON.parse(e.data);const i=S.jobs.findIndex(j=>j.id===job.id);if(i<0)S.jobs.unshift(job);else S.jobs[i]=job;badge();
+    if(idx!=null&&S.detail[job.id]){S.detail[job.id].tracks[idx]=track}
+    if(S.tab!=='queue')return;
+    const card=$('#j-'+job.id);
+    if(!card){rQueue();return}
+    // Update the header without redrawing open song lists (keeps typed links).
+    const tmp=document.createElement('div');tmp.innerHTML=jobHtml({...job});const fresh=tmp.firstElementChild;
+    card.querySelector('.head').replaceWith(fresh.querySelector('.head'));card.querySelector('.row.wrap').replaceWith(fresh.querySelector('.row.wrap'));
+    if(idx!=null&&S.open[job.id]&&S.detail[job.id]){const el=$(`#tr-${job.id}-${idx}`);const busy=el&&el.contains(document.activeElement);if(el&&!busy)el.outerHTML=trackHtml(job.id,track,idx)}});
+  es.addEventListener('removed',e=>{const {id}=JSON.parse(e.data);S.jobs=S.jobs.filter(j=>j.id!==id);badge();if(S.tab==='queue')rQueue()});
+  es.addEventListener('reload',()=>loadJobs().then(()=>S.tab==='queue'&&rQueue()));
+  es.addEventListener('watches',e=>{S.watches=JSON.parse(e.data);if(S.tab==='watch')drawWatch()});
+}
+
+async function start(){
+  const me=await fetch('/api/me').then(r=>r.json());
+  if(!me.loggedIn)return showLogin();
+  $('#nav').hidden=false;
+  S.settings=await api('/api/settings').catch(()=>null);
+  await loadJobs();live();
+  go(['get','queue','lib','watch','set'].includes(location.hash.slice(1))?location.hash.slice(1):'get');
+}
+start();
+</script>
+</body>
+</html>

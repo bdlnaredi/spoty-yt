@@ -1,0 +1,9 @@
+{
+  "name": "spoty-yt",
+  "version": "1.0.0",
+  "description": "Paste a Spotify link, get the exact studio tracks from YouTube as tagged audio files",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "node test/run.js" },
+  "license": "MIT",
+  "private": true
+}

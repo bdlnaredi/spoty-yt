@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Spoty-YT</Name>
+  <Repository>ghcr.io/bdlnaredi/spoty-yt:latest</Repository>
+  <Registry>https://github.com/bdlnaredi/spoty-yt/pkgs/container/spoty-yt</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/bdlnaredi/spoty-yt/issues</Support>
+  <Project>https://github.com/bdlnaredi/spoty-yt</Project>
+  <Overview>Paste a Spotify song, album, playlist or artist link. Each song is matched to the same studio track on YouTube (YouTube Music first, length must match Spotify so cut or dialogue versions are skipped) and saved as a tagged MP3/M4A/Opus with cover art and lyrics. Watched playlists download new songs automatically.</Overview>
+  <Category>MediaApp:Music Downloaders:</Category>
+  <WebUI>http://[IP]:[PORT:2810]/</WebUI>
+  <Icon>https://raw.githubusercontent.com/bdlnaredi/spoty-yt/main/public/icon.svg</Icon>
+  <Config Name="Web UI port" Target="2810" Default="2810" Mode="tcp" Description="Web page port" Type="Port" Display="always" Required="true" Mask="false">2810</Config>
+  <Config Name="Music folder" Target="/music" Default="/mnt/user/data/media/music" Mode="rw" Description="Where songs are saved (point Plex/Jellyfin's music library here)" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/data/media/music</Config>
+  <Config Name="Config" Target="/config" Default="/mnt/user/appdata/spoty-yt" Mode="rw" Description="Settings, queue and cookies.txt" Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/spoty-yt</Config>
+  <Config Name="Password" Target="APP_PASSWORD" Default="" Mode="" Description="Optional. Leave empty to set one from the Settings page instead." Type="Variable" Display="always" Required="false" Mask="true"></Config>
+  <Config Name="PUID" Target="PUID" Default="99" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">99</Config>
+  <Config Name="PGID" Target="PGID" Default="100" Mode="" Description="" Type="Variable" Display="advanced" Required="true" Mask="false">100</Config>
+</Container>
