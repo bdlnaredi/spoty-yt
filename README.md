@@ -78,7 +78,7 @@ services:
 Without keys, Spoty-YT reads Spotify's public player pages. That works for pasted song, album and playlist links, but search doesn't work, and playlist songs come without their album name (each is filed as a single), and very long playlists may be cut short.
 
 With keys you get search and full details:
-1. Go to developer.spotify.com → Dashboard → **Create app** (any name; redirect URI `http://127.0.0.1` is fine; tick Web API).
+1. Go to developer.spotify.com → Dashboard → **Create app** (any name; Redirect URI `http://127.0.0.1:8888/callback` (Spotify rejects it without a port; it is never used); tick Web API).
 2. Copy the **Client ID** and **Client Secret** into Spoty-YT → Settings.
 
 ## "Sign in to confirm you're not a bot"
