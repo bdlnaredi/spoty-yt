@@ -52,6 +52,7 @@ const apiTracks = album.trackList.slice(0, 2).map((t, i) => ({
   album: { name: 'Test Album', release_date: '2022-07-17', total_tracks: 3, images: [{ url: `http://127.0.0.1:${FAKE}/img.jpg`, width: 640 }], artists: [{ name: 'Various' }] },
 }));
 let lyricCalls = 0;
+const searches = [];
 const fake = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (u.pathname === '/img.jpg') { res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(fs.readFileSync(jpg)); }
@@ -60,6 +61,22 @@ const fake = http.createServer((req, res) => {
     return res.end(`<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { state: { data: { entity: album } } } } })}</script></html>`);
   }
   if (u.pathname === '/api/token') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ access_token: 'tok', expires_in: 3600 })); }
+  const json = o => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+  const al = { id: id(9), name: 'Test Album', album_type: 'album', release_date: '2022-07-17', total_tracks: 3, images: [{ url: `http://127.0.0.1:${FAKE}/img.jpg`, width: 640 }], artists: [{ name: 'Various' }] };
+  if (u.pathname === '/v1/search') {
+    searches.push(Object.fromEntries(u.searchParams));
+    const types = u.searchParams.get('type').split(','), off = +u.searchParams.get('offset');
+    const o = {};
+    if (types.includes('track')) o.tracks = { items: off ? [apiTracks[1]] : apiTracks, next: off ? null : 'more' };
+    if (types.includes('album')) o.albums = { items: [al], next: null };
+    if (types.includes('playlist')) o.playlists = { items: [null, { id: id(8), name: 'My Mix', owner: { display_name: 'me' }, images: [], tracks: { total: 2 } }], next: null };
+    if (types.includes('artist')) o.artists = { items: [{ id: id(7), name: 'Arijit Singh', images: [], genres: ['filmi'] }], next: null };
+    return json(o);
+  }
+  if (u.pathname === `/v1/artists/${id(7)}`) return json({ id: id(7), name: 'Arijit Singh', images: [], genres: ['filmi'] });
+  if (u.pathname === `/v1/artists/${id(7)}/top-tracks`) return json({ tracks: [apiTracks[1]] });
+  if (u.pathname === `/v1/artists/${id(7)}/albums`) return json({ items: [al, { ...al, id: id(6), name: 'One Single', album_type: 'single' }] });
+  if (u.pathname === '/v1/tracks') return json({ tracks: u.searchParams.get('ids').split(',').map(x => apiTracks.find(t => t.id === x) || null) });
   if (u.pathname.startsWith('/v1/playlists/')) {
     assert.equal(req.headers.authorization, 'Bearer tok');
     res.writeHead(200, { 'content-type': 'application/json' });
@@ -138,6 +155,9 @@ let srv;
   assert.equal((await fetch(base + '/files/..%2F..%2Fetc%2Fpasswd')).status, 404);
   pass('plays files in the browser and blocks paths outside the music folder');
 
+  await assert.rejects(call('/api/search?q=kesariya'), e => /Spotify keys/.test(e.message));
+  pass('search without Spotify keys explains how to add them');
+
   // With Spotify keys: a playlist via the Web API. Both songs already exist.
   await call('/api/settings', 'PUT', { spotifyClientId: 'id', spotifyClientSecret: 'secret' });
   const pl = `https://open.spotify.com/playlist/${id(8)}`;
@@ -148,6 +168,25 @@ let srv;
   const m3u = fs.readFileSync(path.join(T, 'music', 'Playlists', 'My Mix.m3u8'), 'utf8');
   assert.ok(m3u.includes('../Various/Test Album/01 - Tum Se Hi.mp3') && m3u.includes('#EXTINF:268,Arijit Singh'));
   pass('with Spotify keys reads a playlist, skips songs it already has and writes My Mix.m3u8');
+
+  // Search
+  let sr = await call('/api/search?q=' + encodeURIComponent('kesariya arijit') + '&type=track,artist,album,playlist&limit=6');
+  assert.equal(searches[0].q, 'kesariya arijit'); assert.equal(searches[0].market, 'IN');
+  assert.equal(sr.tracks.items.length, 2); assert.ok(sr.tracks.items[1].have); assert.equal(sr.tracks.items[1].album, 'Test Album');
+  assert.equal(sr.albums.items[0].link, `https://open.spotify.com/album/${id(9)}`); assert.equal(sr.playlists.items.length, 1); assert.equal(sr.artists.items[0].name, 'Arijit Singh');
+  pass('searches Spotify for songs, albums, playlists and artists, and marks songs already in the library');
+  sr = await call('/api/search?q=x&type=track&offset=10&limit=10');
+  assert.equal(searches[1].offset, '10'); assert.equal(sr.tracks.more, false);
+  pass('"Load more" asks Spotify for the next page');
+  const art = await call(`/api/artist/${id(7)}`);
+  assert.equal(art.tracks[0].title, 'Kesariya (From "Brahmastra")'); assert.equal(art.albums.length, 1); assert.equal(art.singles.length, 1);
+  pass('artist page has top songs, albums and singles');
+  // Download picked songs: delete one first so it really downloads.
+  await call(`/api/library/${id(1)}`, 'DELETE');
+  job = await waitJob((await call('/api/jobs', 'POST', { songIds: [id(1), id(2)], name: 'Search: test' })).id);
+  assert.equal(job.name, 'Search: test'); assert.equal(job.tracks[0].status, 'done', job.tracks[0].error); assert.equal(job.tracks[0].ytId, 'musicTSH001'); assert.equal(job.tracks[1].status, 'exists');
+  assert.ok(fs.existsSync(path.join(T, 'music', 'Various', 'Test Album', '01 - Tum Se Hi.mp3')));
+  pass('downloads songs picked from search results with the same exact matching');
 
   // Password
   await call('/api/settings', 'PUT', { newPassword: 'pw123' });

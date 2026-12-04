@@ -6,6 +6,19 @@ Spotify is only used to read the song list (names, artists, album, length, cover
 
 ![Queue](docs/queue.png)
 
+## Search Spotify
+
+Type a name in the box on the Download tab instead of a link. It searches Spotify and shows **songs, artists, albums and playlists** (use the chips to see just one kind, then **Load more**).
+
+- Tick songs from any results or artist page. Your picks stay ticked while you move around, so you can collect songs from several searches, then press **Download**. Or tap ⬇ on a single song.
+- Tap an **album** or **playlist** to see its songs and download all or some of them.
+- Tap an **artist** to see their top songs, albums, and singles/EPs.
+- Songs you already have show **In library**.
+
+Search needs **Spotify keys** (see below), because Spotify only allows searching through its Web API. Pasting links works without keys.
+
+![Search](docs/search.png)
+
 ## Exact matching (no cut, short or dialogue versions)
 
 YouTube is full of versions of a song that aren't the real track: movie "video songs" with dialogue at the start or end, cut-down "status" clips, extended edits, lyric videos with intros, live versions, remixes. Spoty-YT avoids them like this:
@@ -60,11 +73,11 @@ services:
     restart: unless-stopped
 ```
 
-## Spotify keys (optional, recommended for playlists)
+## Spotify keys (needed for search, recommended for playlists)
 
-Without keys, Spoty-YT reads Spotify's public player pages. That works for songs, albums and playlists, but playlist songs come without their album name (each is filed as a single), and very long playlists may be cut short.
+Without keys, Spoty-YT reads Spotify's public player pages. That works for pasted song, album and playlist links, but search doesn't work, and playlist songs come without their album name (each is filed as a single), and very long playlists may be cut short.
 
-With keys you get full details:
+With keys you get search and full details:
 1. Go to developer.spotify.com → Dashboard → **Create app** (any name; redirect URI `http://127.0.0.1` is fine; tick Web API).
 2. Copy the **Client ID** and **Client Secret** into Spoty-YT → Settings.
 

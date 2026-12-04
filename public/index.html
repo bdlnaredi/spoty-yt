@@ -20,7 +20,7 @@ button.pri{background:var(--acc);color:#04210f;border-color:var(--acc);font-weig
 button.sm{padding:5px 10px;font-size:13px}
 button.ghost{background:none;border-color:transparent;color:var(--mute)}
 button:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=password],input[type=number],input:not([type]),select{background:#0b0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input[type=text],input[type=search],input[type=password],input[type=number],input:not([type]),select{background:#0b0d0f;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
 input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
 header{position:sticky;top:0;z-index:5;background:rgba(14,16,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar{max-width:1100px;margin:auto;display:flex;align-items:center;gap:18px;padding:12px 18px}
@@ -77,12 +77,26 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .player audio{flex:1;height:36px}
 .toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#22272c;border:1px solid var(--line);padding:10px 16px;border-radius:12px;z-index:20;display:none;max-width:90vw}
 .toast.bad{border-color:var(--bad)}
+.chip{border-radius:20px}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:10px}
+.rc{cursor:pointer;padding:8px;border-radius:12px;transition:background .15s}.rc:hover,.rc:focus{background:var(--panel2);outline:none}
+.rc img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:var(--panel2);display:block;margin-bottom:8px}
+.rc .t{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc .a{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+img.round{border-radius:50%!important}
+.ph{width:100%;aspect-ratio:1;border-radius:8px;background:linear-gradient(135deg,#24413a,#3a2a2c);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;color:rgba(255,255,255,.75);margin-bottom:8px}
+.ph.round,.cover.round{border-radius:50%}
+.cover.ph{width:96px;height:96px;flex:none;margin:0}
+@media(max-width:720px){.cover.ph{width:72px;height:72px}}
+.selbar{position:sticky;top:62px;z-index:4;background:var(--panel2);border:1px solid var(--acc);border-radius:12px;padding:8px 10px 8px 14px;margin-bottom:12px}
+input[type=search]::-webkit-search-cancel-button{filter:invert(.7)}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .login{max-width:360px;margin:12vh auto}
 .chk{flex:none}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
 @media(max-width:720px){
+  .rgrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+  .selbar{top:56px}
   .bar{padding:10px 14px}
   nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom));margin:0;z-index:7}
   nav button{font-size:13px;padding:8px 6px}
@@ -133,25 +147,98 @@ $('#nav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.t
 function go(tab){S.tab=tab;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));location.hash=tab;render()}
 function render(){({get:rGet,queue:rQueue,lib:rLib,watch:rWatch,set:rSet})[S.tab]()}
 
-// ---------- download tab ----------
+// ---------- download tab: search or paste a link ----------
+const isLink=v=>/spotify\.com\/|^spotify:|spotify\.link\/|spotify\.app\.link\//i.test(v);
+const KINDS=[['all','All'],['track','Songs'],['album','Albums'],['playlist','Playlists'],['artist','Artists']];
+S.sel=new Set();
 function rGet(){
-  const p=S.preview;
-  $('#main').innerHTML=`<div class="card hero"><h1>Paste a Spotify link</h1><p>A song, album, playlist or artist. Each song is matched to the same studio track on YouTube (same length as on Spotify, no cuts or dialogue) and saved with its tags and cover art.</p>
-  <form class="row" id="gf"><input id="link" placeholder="https://open.spotify.com/playlist/…" value="${esc(p?.link||'')}"><button class="pri" id="gb">Find</button></form></div>
+  const q=S.search?.q||S.preview?.link||'';
+  $('#main').innerHTML=`<div class="card hero"><h1>Search Spotify or paste a link</h1><p>Find a song, album, playlist or artist by name, or paste a Spotify link. Each song is matched to the same studio track on YouTube (same length as on Spotify, no cuts or dialogue) and saved with its tags and cover art.</p>
+  <form class="row" id="gf"><input id="link" type="search" autocomplete="off" placeholder="Song, artist, album, playlist… or https://open.spotify.com/…" value="${esc(q)}"><button class="pri" id="gb">Search</button></form>
+  <div class="row wrap chips" id="chips" ${S.search&&!S.view?'':'hidden'} style="margin-top:12px">${KINDS.map(([k,l])=>`<button class="sm chip ${S.search?.kind===k?'on':''}" data-kind="${k}">${l}</button>`).join('')}</div></div>
   <div id="pv" style="margin-top:16px"></div>`;
-  $('#gf').onsubmit=async e=>{e.preventDefault();const l=$('#link').value.trim();if(!l)return;$('#gb').disabled=true;$('#gb').innerHTML='<span class="spin"></span>';
-    try{S.preview=await api('/api/resolve','POST',{link:l});S.preview.pick=new Set(S.preview.tracks.filter(t=>!t.have&&!t.queued).map(t=>t.spotifyId));rGet()}catch(x){toast(x.message,1);$('#gb').disabled=false;$('#gb').textContent='Find'}};
-  if(p)drawPreview();
+  $('#gf').onsubmit=e=>{e.preventDefault();const v=$('#link').value.trim();if(!v)return;isLink(v)?openLink(v):doSearch(v,S.search?.kind||'all')};
+  $('#link').oninput=e=>{$('#gb').textContent=isLink(e.target.value.trim())?'Find':'Search'};
+  $('#gb').textContent=isLink(q)?'Find':'Search';
+  $('#chips').onclick=e=>{const b=e.target.closest('[data-kind]');if(b&&S.search)doSearch(S.search.q,b.dataset.kind)};
+  if(S.view==='preview'&&S.preview)drawPreview();
+  else if(S.view==='artist'&&S.artist)drawArtist();
+  else if(S.search?.data)drawResults();
+}
+function busy(on){const b=$('#gb');if(!b)return;b.disabled=on;b.innerHTML=on?'<span class="spin"></span>':(isLink($('#link').value.trim())?'Find':'Search')}
+async function openLink(link,back){
+  busy(true);
+  try{S.preview=await api('/api/resolve','POST',{link});S.preview.pick=new Set(S.preview.tracks.filter(t=>!t.have&&!t.queued).map(t=>t.spotifyId));S.preview.back=back||null;S.view='preview';if(!back)S.search=null;rGet()}
+  catch(x){toast(x.message,1);busy(false)}}
+async function doSearch(q,kind){
+  busy(true);
+  try{const type=kind==='all'?'track,artist,album,playlist':kind;
+    const data=await api(`/api/search?q=${encodeURIComponent(q)}&type=${type}&limit=${kind==='all'?6:10}`);
+    S.search={q,kind,data};S.view=null;S.preview=null;rGet()}
+  catch(x){toast(x.message,1);busy(false);if(/Spotify keys/.test(x.message))$('#pv').innerHTML=`<div class="card"><h3>Add Spotify keys to search</h3><p class="mute">Spotify only allows searching through its official Web API, which needs a free Client ID and Secret.</p><ol class="mute small" style="padding-left:18px;line-height:1.8"><li>Open <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and log in with any Spotify account.</li><li>Click <b>Create app</b>. Any name; Redirect URI <code>http://127.0.0.1</code>; tick <b>Web API</b>; Save.</li><li>Open the app's <b>Settings</b>, copy the <b>Client ID</b> and <b>Client Secret</b>.</li><li>Paste them in Spoty-YT <a href="#set" onclick="go('set');return false">Settings</a> → Spotify keys and Save.</li></ol><p class="mute small">Pasting Spotify links works without keys.</p></div>`}}
+async function loadMore(kind){
+  const d=S.search.data[kind+'s'];const type=kind;
+  try{const r=await api(`/api/search?q=${encodeURIComponent(S.search.q)}&type=${type}&limit=10&offset=${d.items.length}`);const n=r[kind+'s'];d.items.push(...n.items);d.more=n.more&&d.items.length<1000;drawResults()}catch(x){toast(x.message,1)}}
+
+const ph=(name,round)=>`<div class="ph${round?' round':''}">${esc((name||'?').trim().charAt(0).toUpperCase())}</div>`;
+const cardHtml=(c,kind)=>`<div class="rc" data-${kind}="${esc(kind==='artist'?c.id:c.link)}" tabindex="0">${c.cover?`<img class="${kind==='artist'?'round':''}" src="${esc(c.cover)}" alt="" loading="lazy">`:ph(c.name,kind==='artist')}<div class="t">${esc(c.name)}</div><div class="a">${kind==='album'?esc((c.year?c.year+' · ':'')+c.artists.join(', ')):kind==='playlist'?esc((c.owner?c.owner+' · ':'')+c.total+' songs'):esc(c.genres?.join(', ')||'Artist')}</div></div>`;
+function songRow(t,i){
+  return `<label class="tr"><input class="chk" type="checkbox" data-sel="${t.spotifyId}" ${S.sel.has(t.spotifyId)?'checked':''} ${t.have?'disabled':''}><img class="cv" src="${esc(t.cover)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><div class="grow"><div class="t">${esc(t.title)}${t.explicit?' <span class="pill">E</span>':''}</div><div class="a">${esc(t.artists.join(', '))} · ${esc(t.album)}</div></div>${t.have?'<span class="pill ok">In library</span>':t.queued?'<span class="pill run">Queued</span>':`<button class="sm ghost" data-one="${t.spotifyId}" title="Download this song">⬇</button>`}<span class="dur">${fmt(t.durationMs)}</span></label>`}
+function selBar(){const n=S.sel.size;return `<div class="row selbar" ${n?'':'hidden'}><span class="grow">${n} song${n===1?'':'s'} picked</span><button class="sm ghost" data-clearsel>Clear</button><button class="pri sm" data-dlsel>Download ${n}</button></div>`}
+function section(title,kind,items,more,isGrid){
+  if(!items?.length)return '';
+  const body=isGrid?`<div class="rgrid">${items.map(c=>cardHtml(c,kind)).join('')}</div>`:`<div class="list" style="margin-top:6px">${items.map(songRow).join('')}</div>`;
+  const all=S.search.kind==='all';
+  return `<div class="card" style="margin-bottom:14px"><div class="row"><h3 class="grow">${title}</h3>${all?`<button class="sm ghost" data-kind="${kind}">See all</button>`:''}</div>${body}${!all&&more?`<div style="text-align:center;margin-top:12px"><button class="sm" data-more="${kind}">Load more</button></div>`:''}</div>`}
+function drawResults(){
+  const d=S.search.data;
+  const empty=!['tracks','albums','playlists','artists'].some(k=>d[k]?.items.length);
+  $('#pv').innerHTML=empty?'<div class="empty">Nothing found on Spotify.</div>':selBar()+
+    section('Songs','track',d.tracks?.items,d.tracks?.more)+section('Artists','artist',d.artists?.items,d.artists?.more,1)+
+    section('Albums','album',d.albums?.items,d.albums?.more,1)+section('Playlists','playlist',d.playlists?.items,d.playlists?.more,1);
+  wireResults();
+}
+function wireResults(){
+  const pv=$('#pv');
+  pv.onchange=e=>{const id=e.target.dataset.sel;if(!id)return;e.target.checked?S.sel.add(id):S.sel.delete(id);const b=pv.querySelector('.selbar');if(b)b.outerHTML=selBar()};
+  pv.onclick=async e=>{
+    const t=e.target;
+    const k=t.closest('[data-kind]');if(k){doSearch(S.search.q,k.dataset.kind);return}
+    const m=t.closest('[data-more]');if(m){m.disabled=true;loadMore(m.dataset.more);return}
+    const one=t.closest('[data-one]');if(one){e.preventDefault();download([one.dataset.one]);return}
+    if(t.closest('[data-clearsel]')){S.sel.clear();(S.view==='artist'?drawArtist:drawResults)();return}
+    if(t.closest('[data-dlsel]')){download([...S.sel],'Picked songs');return}
+    const al=t.closest('[data-album],[data-playlist]');if(al){openLink(al.dataset.album||al.dataset.playlist,S.view==='artist'?'artist':'search');return}
+    const ar=t.closest('[data-artist]');if(ar){openArtist(ar.dataset.artist);return}
+    if(t.closest('[data-back]')){S.view=null;rGet();return}
+    if(t.closest('[data-artistall]')){openLink(S.artist.link,'artist');return}
+  };
+}
+async function download(ids,name){
+  try{const j=await api('/api/jobs','POST',{songIds:ids,name});S.open[j.id]=true;ids.forEach(id=>S.sel.delete(id));
+    const mark=list=>list?.forEach(t=>{if(ids.includes(t.spotifyId))t.queued=true});mark(S.search?.data.tracks?.items);mark(S.artist?.tracks);
+    toast(ids.length===1?'Added to the queue':`${ids.length} songs added to the queue`);S.view==='artist'?drawArtist():drawResults()}catch(x){toast(x.message,1)}}
+async function openArtist(id){
+  busy(true);
+  try{S.artist=await api('/api/artist/'+id);S.view='artist';rGet()}catch(x){toast(x.message,1);busy(false)}}
+function drawArtist(){
+  const a=S.artist;
+  $('#pv').innerHTML=`${S.search?'<button class="sm ghost" data-back style="margin-bottom:10px">← Back to results</button>':''}<div class="card" style="margin-bottom:14px"><div class="col">${a.cover?`<img class="cover round" src="${esc(a.cover)}" alt="">`:`<div class="cover ph round" style="font-size:36px">${esc(a.name.charAt(0))}</div>`}<div class="grow"><div class="mute small">Artist${a.genres.length?' · '+esc(a.genres.join(', ')):''}</div><h2 style="margin:2px 0 10px">${esc(a.name)}</h2><button class="sm" data-artistall>Download all top songs</button></div></div></div>
+  ${selBar()}<div class="card" style="margin-bottom:14px"><h3>Top songs</h3><div class="list" style="margin-top:6px">${a.tracks.map(songRow).join('')}</div></div>
+  ${a.albums.length?`<div class="card" style="margin-bottom:14px"><h3>Albums</h3><div class="rgrid">${a.albums.map(c=>cardHtml(c,'album')).join('')}</div></div>`:''}
+  ${a.singles.length?`<div class="card" style="margin-bottom:14px"><h3>Singles and EPs</h3><div class="rgrid">${a.singles.map(c=>cardHtml(c,'album')).join('')}</div></div>`:''}`;
+  wireResults();
 }
 function drawPreview(){
   const p=S.preview,n=p.pick.size;
-  $('#pv').innerHTML=`<div class="card"><div class="col"><img class="cover" src="${esc(p.cover)}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><div class="mute small">${esc(p.type)}${p.owner?' · '+esc(p.owner):''} · ${p.tracks.length} songs</div><h2 style="margin:2px 0 10px">${esc(p.name)}</h2>
+  $('#pv').innerHTML=`${p.back?`<button class="sm ghost" id="pback" style="margin-bottom:10px">← Back to ${p.back==='artist'?esc(S.artist?.name||'artist'):'results'}</button>`:''}<div class="card"><div class="col"><img class="cover" src="${esc(p.cover)}" alt="" onerror="this.style.visibility='hidden'"><div class="grow"><div class="mute small">${esc(p.type)}${p.owner?' · '+esc(p.owner):''} · ${p.tracks.length} songs</div><h2 style="margin:2px 0 10px">${esc(p.name)}</h2>
   <div class="row wrap"><button class="pri" id="dl" ${n?'':'disabled'}>Download ${n} song${n===1?'':'s'}</button>${p.type!=='track'?`<label class="sw small mute"><input type="checkbox" id="wt"> Watch for new songs</label>`:''}<button class="ghost sm" id="all">${n===p.tracks.length?'Select none':'Select all'}</button></div>
   ${p.source==='embed'&&p.type==='playlist'?'<div class="mute small" style="margin-top:8px">Read without Spotify keys: album names are not known for playlist songs, and very long playlists may be cut short. Add Spotify keys in Settings for full details.</div>':''}</div></div>
   <div class="list">${p.tracks.map((t,i)=>`<label class="tr"><input class="chk" type="checkbox" data-id="${t.spotifyId}" ${p.pick.has(t.spotifyId)?'checked':''}><span class="num">${i+1}</span><div class="grow"><div class="t">${esc(t.title)}${t.explicit?' <span class="pill">E</span>':''}</div><div class="a">${esc(t.artists.join(', '))}${p.type==='playlist'&&p.source==='api'?' · '+esc(t.album):''}</div></div>${t.have?'<span class="pill ok">In library</span>':t.queued?'<span class="pill run">Queued</span>':''}<span class="dur">${fmt(t.durationMs)}</span></label>`).join('')}</div></div>`;
   $('#pv').onchange=e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?p.pick.add(id):p.pick.delete(id);const n=p.pick.size;$('#dl').disabled=!n;$('#dl').textContent=`Download ${n} song${n===1?'':'s'}`};
+  if($('#pback'))$('#pback').onclick=()=>{S.view=p.back==='artist'?'artist':null;S.preview=null;rGet()};
   $('#all').onclick=e=>{e.preventDefault();p.pick=p.pick.size===p.tracks.length?new Set():new Set(p.tracks.map(t=>t.spotifyId));drawPreview()};
-  $('#dl').onclick=async()=>{$('#dl').disabled=true;try{const j=await api('/api/jobs','POST',{link:p.link,trackIds:[...p.pick],watch:$('#wt')?.checked});S.open[j.id]=true;S.preview=null;toast('Added to the queue');go('queue')}catch(x){toast(x.message,1);$('#dl').disabled=false}};
+  $('#dl').onclick=async()=>{$('#dl').disabled=true;try{const j=await api('/api/jobs','POST',{link:p.link,trackIds:[...p.pick],watch:$('#wt')?.checked});S.open[j.id]=true;const back=p.back;S.preview=null;toast('Added to the queue');if(back){S.view=back==='artist'?'artist':null;rGet()}else{S.view=null;go('queue')}}catch(x){toast(x.message,1);$('#dl').disabled=false}};
 }
 
 // ---------- queue ----------
