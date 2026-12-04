@@ -153,9 +153,9 @@ const KINDS=[['all','All'],['track','Songs'],['album','Albums'],['playlist','Pla
 S.sel=new Set();
 function rGet(){
   const q=S.search?.q||S.preview?.link||'';
-  $('#main').innerHTML=`<div class="card hero"><h1>Search Spotify or paste a link</h1><p>Find a song, album, playlist or artist by name, or paste a Spotify link. Each song is matched to the same studio track on YouTube (same length as on Spotify, no cuts or dialogue) and saved with its tags and cover art.</p>
+  $('#main').innerHTML=`<div class="card hero"><h1>Search songs or paste a Spotify link</h1><p>Find a song, album, playlist or artist by name, or paste a Spotify link. Each song is matched to the same studio track on YouTube (same length as on Spotify, no cuts or dialogue) and saved with its tags and cover art.</p>
   <form class="row" id="gf"><input id="link" type="search" autocomplete="off" placeholder="Song, artist, album, playlist… or https://open.spotify.com/…" value="${esc(q)}"><button class="pri" id="gb">Search</button></form>
-  <div class="row wrap chips" id="chips" ${S.search&&!S.view?'':'hidden'} style="margin-top:12px">${KINDS.map(([k,l])=>`<button class="sm chip ${S.search?.kind===k?'on':''}" data-kind="${k}">${l}</button>`).join('')}</div></div>
+  <div class="row wrap chips" id="chips" ${S.search&&!S.view?'':'hidden'} style="margin-top:12px">${KINDS.filter(([k])=>!(k==='playlist'&&S.search?.data?.source==='apple')).map(([k,l])=>`<button class="sm chip ${S.search?.kind===k?'on':''}" data-kind="${k}">${l}</button>`).join('')}</div></div>
   <div id="pv" style="margin-top:16px"></div>`;
   $('#gf').onsubmit=e=>{e.preventDefault();const v=$('#link').value.trim();if(!v)return;isLink(v)?openLink(v):doSearch(v,S.search?.kind||'all')};
   $('#link').oninput=e=>{$('#gb').textContent=isLink(e.target.value.trim())?'Find':'Search'};
@@ -193,7 +193,8 @@ function section(title,kind,items,more,isGrid){
 function drawResults(){
   const d=S.search.data;
   const empty=!['tracks','albums','playlists','artists'].some(k=>d[k]?.items.length);
-  $('#pv').innerHTML=empty?'<div class="empty">Nothing found on Spotify.</div>':selBar()+
+  const note=d.source==='apple'?`<div class="mute small" style="margin:-4px 0 12px 4px">Results from the Apple Music catalogue (same songs and lengths; Spotify's own search needs Premium). Songs are downloaded from YouTube the same way. To get a Spotify playlist, paste its link.</div>`:'';
+  $('#pv').innerHTML=empty?'<div class="empty">Nothing found.</div>':note+selBar()+
     section('Songs','track',d.tracks?.items,d.tracks?.more)+section('Artists','artist',d.artists?.items,d.artists?.more,1)+
     section('Albums','album',d.albums?.items,d.albums?.more,1)+section('Playlists','playlist',d.playlists?.items,d.playlists?.more,1);
   wireResults();
@@ -211,7 +212,7 @@ function wireResults(){
     const al=t.closest('[data-album],[data-playlist]');if(al){openLink(al.dataset.album||al.dataset.playlist,S.view==='artist'?'artist':'search');return}
     const ar=t.closest('[data-artist]');if(ar){openArtist(ar.dataset.artist);return}
     if(t.closest('[data-back]')){S.view=null;rGet();return}
-    if(t.closest('[data-artistall]')){openLink(S.artist.link,'artist');return}
+    if(t.closest('[data-artistall]')){if(S.artist.link)openLink(S.artist.link,'artist');else download(S.artist.tracks.filter(x=>!x.have&&!x.queued).map(x=>x.spotifyId),S.artist.name+' — top songs');return}
   };
 }
 async function download(ids,name){
@@ -329,8 +330,8 @@ async function rSet(){
   <label>Playlist files</label>${cb('playlistFiles','Write a .m3u8 file in Playlists/ for each Spotify playlist')}
   <label>Songs at a time</label><input type="number" data-k="concurrency" min="1" max="6" value="${s.concurrency}" style="width:90px">
   <label>Check watched lists every</label><div class="row"><input type="number" data-k="watchHours" min="1" max="168" value="${s.watchHours}" style="width:90px"> <span class="mute">hours</span></div>
-  <h3 style="grid-column:1/-1;margin-top:12px">Spotify keys (optional)</h3>
-  <div class="hint" style="grid-column:1/-1;margin:0">Without keys, songs are read from Spotify's public player pages. With keys you get album names, track numbers and ISRCs for playlist songs too. Create an app at developer.spotify.com and copy its Client ID and Secret.</div>
+  <h3 style="grid-column:1/-1;margin-top:12px">Spotify keys (optional, needs Spotify Premium)</h3>
+  <div class="hint" style="grid-column:1/-1;margin:0">Not needed. Without keys, pasted Spotify links are read from Spotify's public player pages, and search uses the free Apple Music catalogue. Spotify only gives Web API keys to Premium accounts; with working keys you also get Spotify's own search and album names for playlist songs.</div>
   <label>Client ID</label><input data-k="spotifyClientId" value="${esc(s.spotifyClientId)}">
   <label>Client Secret</label><input data-k="spotifyClientSecret" type="password" value="${esc(s.spotifyClientSecret)}">
   <label>Country</label><input data-k="market" value="${esc(s.market)}" style="width:90px">

@@ -1,6 +1,6 @@
 {
   "name": "spoty-yt",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Paste a Spotify link, get the exact studio tracks from YouTube as tagged audio files",
   "main": "server.js",
   "scripts": {

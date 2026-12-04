@@ -6,16 +6,18 @@ Spotify is only used to read the song list (names, artists, album, length, cover
 
 ![Queue](docs/queue.png)
 
-## Search Spotify
+## Search
 
-Type a name in the box on the Download tab instead of a link. It searches Spotify and shows **songs, artists, albums and playlists** (use the chips to see just one kind, then **Load more**).
+Type a name in the box on the Download tab instead of a link. It shows **songs, artists and albums** (and playlists when using Spotify search). Use the chips to see just one kind, then **Load more**.
 
 - Tick songs from any results or artist page. Your picks stay ticked while you move around, so you can collect songs from several searches, then press **Download**. Or tap ⬇ on a single song.
-- Tap an **album** or **playlist** to see its songs and download all or some of them.
+- Tap an **album** to see its songs and download all or some of them.
 - Tap an **artist** to see their top songs, albums, and singles/EPs.
 - Songs you already have show **In library**.
 
-Search needs **Spotify keys** (see below), because Spotify only allows searching through its Web API. Pasting links works without keys.
+**Where results come from.** Spotify only lets developers with **Premium** use its Web API, which includes search. So by default search uses the free **Apple Music catalogue** for your country (India store by default; change Country in Settings). It needs no account or keys and has the same songs with the same lengths. Songs are still downloaded from YouTube with the same exact matching. If you add Spotify keys from a Premium account, Spotify's own search is used instead, including playlists. If Spotify refuses the keys, it falls back to Apple Music automatically.
+
+Pasting Spotify links (songs, albums, playlists) always works without keys or Premium.
 
 ![Search](docs/search.png)
 
@@ -73,11 +75,11 @@ services:
     restart: unless-stopped
 ```
 
-## Spotify keys (needed for search, recommended for playlists)
+## Spotify keys (optional, needs Spotify Premium)
 
-Without keys, Spoty-YT reads Spotify's public player pages. That works for pasted song, album and playlist links, but search doesn't work, and playlist songs come without their album name (each is filed as a single), and very long playlists may be cut short.
+Spotify only gives Web API keys to accounts with Premium. Without keys, Spoty-YT reads Spotify's public player pages for pasted links and uses Apple Music for search. That works fine, but playlist songs come without their album name (each is filed as a single), and very long playlists may be cut short.
 
-With keys you get search and full details:
+With keys from a Premium account you get Spotify search (with playlists) and full details:
 1. Go to developer.spotify.com → Dashboard → **Create app** (any name; Redirect URI `http://127.0.0.1:8888/callback` (Spotify rejects it without a port; it is never used); tick Web API).
 2. Copy the **Client ID** and **Client Secret** into Spoty-YT → Settings.
 

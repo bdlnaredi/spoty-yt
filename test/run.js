@@ -52,16 +52,35 @@ const apiTracks = album.trackList.slice(0, 2).map((t, i) => ({
   album: { name: 'Test Album', release_date: '2022-07-17', total_tracks: 3, images: [{ url: `http://127.0.0.1:${FAKE}/img.jpg`, width: 640 }], artists: [{ name: 'Various' }] },
 }));
 let lyricCalls = 0;
+let noPremium = false;
 const searches = [];
+const itunes = [];
 const fake = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
+  const json = o => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   if (u.pathname === '/img.jpg') { res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(fs.readFileSync(jpg)); }
   if (u.pathname.startsWith('/embed/album/')) {
     res.writeHead(200, { 'content-type': 'text/html' });
     return res.end(`<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { state: { data: { entity: album } } } } })}</script></html>`);
   }
+  // Fake Apple Music / iTunes catalogue
+  const amTrack = { wrapperType: 'track', kind: 'song', trackId: 111, trackName: 'Tum Se Hi', artistName: 'Mohit Chauhan', collectionName: 'Jab We Met', collectionId: 500, trackNumber: 3, trackCount: 9, discNumber: 1, releaseDate: '2007-09-01T07:00:00Z', trackTimeMillis: 324000, trackExplicitness: 'notExplicit', artworkUrl100: `http://127.0.0.1:${FAKE}/am/100x100bb.jpg`, trackViewUrl: 'https://music.apple.com/in/song/111' };
+  const amAlbum = { wrapperType: 'collection', collectionId: 500, collectionName: 'Jab We Met', artistName: 'Pritam', trackCount: 9, releaseDate: '2007-09-01T07:00:00Z', artworkUrl100: `http://127.0.0.1:${FAKE}/am/100x100bb.jpg` };
+  const amArtist = { wrapperType: 'artist', artistId: 900, artistName: 'Mohit Chauhan', primaryGenreName: 'Bollywood' };
+  if (u.pathname.startsWith('/am/')) { res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(fs.readFileSync(jpg)); }
+  if (u.pathname === '/search' && u.searchParams.get('term')) {
+    itunes.push(Object.fromEntries(u.searchParams));
+    const e = u.searchParams.get('entity');
+    return json({ results: e === 'song' ? [amTrack] : e === 'album' ? [amAlbum] : [amArtist] });
+  }
+  if (u.pathname === '/lookup') {
+    const i = u.searchParams.get('id'), e = u.searchParams.get('entity');
+    if (i === '500') return json({ results: [amAlbum, amTrack] });
+    if (i === '900') return json({ results: e === 'album' ? [amArtist, amAlbum, { ...amAlbum, collectionId: 501, collectionName: 'Raat Bhar - Single', trackCount: 1 }] : [amArtist, amTrack] });
+    return json({ results: i.split(',').includes('111') ? [amTrack] : [] });
+  }
+  if (noPremium && (u.pathname.startsWith('/v1/') || u.pathname === '/api/token')) { res.writeHead(403, { 'content-type': 'application/json' }); return res.end('{"error":{"status":403,"message":"Active premium subscription required for the owner of the app."}}'); }
   if (u.pathname === '/api/token') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ access_token: 'tok', expires_in: 3600 })); }
-  const json = o => { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
   const al = { id: id(9), name: 'Test Album', album_type: 'album', release_date: '2022-07-17', total_tracks: 3, images: [{ url: `http://127.0.0.1:${FAKE}/img.jpg`, width: 640 }], artists: [{ name: 'Various' }] };
   if (u.pathname === '/v1/search') {
     searches.push(Object.fromEntries(u.searchParams));
@@ -112,7 +131,7 @@ let srv;
   srv = spawn('node', [path.join(__dirname, '..', 'server.js')], {
     env: { ...process.env, PORT, CONFIG_DIR: path.join(T, 'config'), MUSIC_DIR: path.join(T, 'music'), NO_AUTO_UPDATE: '1',
       YTDLP_PATH: path.join(__dirname, 'fake-ytdlp.py'), FAKE_YT_DB: path.join(T, 'yt.json'),
-      SPOTIFY_EMBED_BASE: `http://127.0.0.1:${FAKE}`, SPOTIFY_API_BASE: `http://127.0.0.1:${FAKE}/v1`, SPOTIFY_ACCOUNTS_BASE: `http://127.0.0.1:${FAKE}`, LRCLIB_BASE: `http://127.0.0.1:${FAKE}` },
+      SPOTIFY_EMBED_BASE: `http://127.0.0.1:${FAKE}`, SPOTIFY_API_BASE: `http://127.0.0.1:${FAKE}/v1`, SPOTIFY_ACCOUNTS_BASE: `http://127.0.0.1:${FAKE}`, LRCLIB_BASE: `http://127.0.0.1:${FAKE}`, ITUNES_BASE: `http://127.0.0.1:${FAKE}` },
     stdio: ['ignore', 'inherit', 'inherit'],
   });
   for (let i = 0; i < 50; i++) { try { await call('/api/me'); break; } catch { await sleep(100); } }
@@ -155,8 +174,23 @@ let srv;
   assert.equal((await fetch(base + '/files/..%2F..%2Fetc%2Fpasswd')).status, 404);
   pass('plays files in the browser and blocks paths outside the music folder');
 
-  await assert.rejects(call('/api/search?q=kesariya'), e => /Spotify keys/.test(e.message));
-  pass('search without Spotify keys explains how to add them');
+  // Search without Spotify keys: Apple Music catalogue
+  let am = await call('/api/search?q=' + encodeURIComponent('tum se hi') + '&type=track,artist,album,playlist&limit=6');
+  assert.equal(am.source, 'apple'); assert.equal(itunes[0].country, 'IN'); assert.ok(!am.playlists);
+  const amt = am.tracks.items[0];
+  assert.equal(amt.spotifyId, 'am111'); assert.equal(amt.album, 'Jab We Met'); assert.equal(amt.trackNo, 3); assert.equal(amt.year, '2007'); assert.ok(amt.cover.endsWith('/600x600bb.jpg'));
+  assert.equal(am.albums.items[0].link, 'am:album:500'); assert.equal(am.artists.items[0].id, 'am900');
+  pass('without Spotify keys, search uses the free Apple Music catalogue (India store)');
+  const amAlb = await call('/api/resolve', 'POST', { link: 'am:album:500' });
+  assert.equal(amAlb.tracks[0].title, 'Tum Se Hi');
+  const amArt = await call('/api/artist/am900');
+  assert.equal(amArt.tracks.length, 1); assert.equal(amArt.albums.length, 1); assert.equal(amArt.singles[0].name, 'Raat Bhar');
+  pass('Apple Music albums and artist pages open (top songs, albums, singles)');
+  job = await waitJob((await call('/api/jobs', 'POST', { songIds: ['am111'], name: 'Picked songs' })).id);
+  assert.equal(job.tracks[0].status, 'done', job.tracks[0].error); assert.equal(job.tracks[0].ytId, 'musicTSH001');
+  const amFile = path.join(T, 'music', 'Mohit Chauhan', 'Jab We Met', '03 - Tum Se Hi.mp3');
+  assert.ok(fs.existsSync(amFile)); assert.equal(tags(amFile).format.tags.comment, 'https://music.apple.com/in/song/111');
+  pass('songs picked from Apple Music results download with the same exact YouTube matching');
 
   // With Spotify keys: a playlist via the Web API. Both songs already exist.
   await call('/api/settings', 'PUT', { spotifyClientId: 'id', spotifyClientSecret: 'secret' });
@@ -187,6 +221,15 @@ let srv;
   assert.equal(job.name, 'Search: test'); assert.equal(job.tracks[0].status, 'done', job.tracks[0].error); assert.equal(job.tracks[0].ytId, 'musicTSH001'); assert.equal(job.tracks[1].status, 'exists');
   assert.ok(fs.existsSync(path.join(T, 'music', 'Various', 'Test Album', '01 - Tum Se Hi.mp3')));
   pass('downloads songs picked from search results with the same exact matching');
+
+  // Keys entered but Spotify refuses (no Premium): links fall back to player pages, search to Apple Music.
+  noPremium = true;
+  const fb = await call('/api/resolve', 'POST', { link: `https://open.spotify.com/album/${id(9)}` });
+  assert.equal(fb.source, 'embed'); assert.equal(fb.tracks.length, 3);
+  am = await call('/api/search?q=x&type=track');
+  assert.equal(am.source, 'apple');
+  pass('with keys but no Premium, Spotify links and search still work');
+  noPremium = false;
 
   // Password
   await call('/api/settings', 'PUT', { newPassword: 'pw123' });

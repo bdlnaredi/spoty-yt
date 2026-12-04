@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { Store } = require('./lib/store');
 const { Engine } = require('./lib/engine');
 const spotify = require('./lib/spotify');
+const apple = require('./lib/apple');
 const yt = require('./lib/youtube');
 const pkg = require('./package.json');
 
@@ -152,15 +153,20 @@ async function api(req, res, url) {
 
   if (p === '/api/search' && m === 'GET') {
     const kinds = (url.searchParams.get('type') || 'track,album,playlist,artist').split(',').filter(k => spotify.TYPES.includes(k));
-    const r = await spotify.search(store.settings, url.searchParams.get('q'), kinds.length ? kinds : undefined, {
-      limit: Math.max(1, Math.min(10, +url.searchParams.get('limit') || 10)), offset: Math.max(0, Math.min(990, +url.searchParams.get('offset') || 0)),
-    });
+    const opts = { limit: Math.max(1, Math.min(10, +url.searchParams.get('limit') || 10)), offset: Math.max(0, Math.min(190, +url.searchParams.get('offset') || 0)) };
+    const q = url.searchParams.get('q');
+    let r = null;
+    // Spotify search needs working Web API keys (Premium); otherwise use Apple Music's free catalogue.
+    if (spotify.hasKeys(store.settings)) {
+      try { r = await spotify.search(store.settings, q, kinds.length ? kinds : undefined, opts); r.source = 'spotify'; } catch (e) { if (!e.noPremium) throw e; }
+    }
+    if (!r) r = await apple.search(store.settings, q, (kinds.length ? kinds : spotify.TYPES).filter(k => k !== 'playlist'), opts);
     r.tracks?.items.forEach(t => { t.have = engine.hasFile(t.spotifyId); t.queued = engine.inQueue(t.spotifyId); });
     return send(res, 200, r);
   }
-  mm = p.match(/^\/api\/artist\/([A-Za-z0-9]{22})$/);
+  mm = p.match(/^\/api\/artist\/([A-Za-z0-9]{22}|am\d{1,15})$/);
   if (mm && m === 'GET') {
-    const a = await spotify.artist(store.settings, mm[1]);
+    const a = apple.valid(mm[1]) ? await apple.artist(store.settings, mm[1]) : await spotify.artist(store.settings, mm[1]);
     a.tracks.forEach(t => { t.have = engine.hasFile(t.spotifyId); t.queued = engine.inQueue(t.spotifyId); });
     return send(res, 200, a);
   }
@@ -168,7 +174,12 @@ async function api(req, res, url) {
   if (p === '/api/jobs' && m === 'POST') {
     const { link, trackIds, watch, songIds, name } = await body(req);
     if (songIds) {
-      const tracks = await spotify.readTracks(store.settings, songIds);
+      const ids = (Array.isArray(songIds) ? songIds : []).map(String);
+      const sp = ids.filter(x => !apple.valid(x)), am = ids.filter(apple.valid);
+      const found = [...(sp.length ? await spotify.readTracks(store.settings, sp) : []), ...(am.length ? await apple.readTracks(store.settings, am) : [])];
+      const byId = Object.fromEntries(found.map(t => [t.spotifyId, t]));
+      const tracks = ids.map(x => byId[x]).filter(Boolean);
+      if (!tracks.length) throw new Error('Those songs could not be found');
       const col = { type: 'songs', name: String(name || '').slice(0, 100) || (tracks.length === 1 ? `${tracks[0].title} — ${tracks[0].artists.join(', ')}` : `${tracks.length} songs`), cover: tracks[0]?.cover || '', link: '', tracks };
       return send(res, 200, engine.summary(engine.createJob(col)));
     }
